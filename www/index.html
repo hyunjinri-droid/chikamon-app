@@ -238,11 +238,11 @@ const popSnd=()=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g
 const chime=()=>{if(!AC)return;const t=AC.currentTime;[84,88,91,96].forEach((m,i)=>tone(hz(m),t+i*.12,.5,'triangle',.12))};
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),PL=(CAP&&CAP.Plugins)||{},CN=window.ChikaNative;
 /* ===== 애드몹 (아이 대상 설정) =====
-   지금은 구글 테스트용 광고 단위 ID예요. 애드몹에서 치카몬 배너 광고 단위를 만들면 banner 값을 바꾸세요.
+   애드몹 '치카몬 배너' 광고 단위. testing:true 동안은 구글 테스트 광고가 나와요(내 광고 클릭 방지).
    - 앱 ID: android/app/src/main/res/values/strings.xml 의 admob_app_id
    - 배너는 도감·결과 화면 아래에만. 양치 중·처음 화면·설정 화면에는 광고 없음
    - testing:true 동안은 테스트 광고. 스토어용 AAB 빌드에서 자동으로 false로 바뀌어요. */
-const ADS={banner:'ca-app-pub-3940256099942544/6300978111',testing:true};
+const ADS={banner:'ca-app-pub-2284090720087182/9751130725',testing:true};
 const AD=PL.AdMob;let adReady=false,bannerShown=false,adWant=false;
 async function adInit(){if(!NATIVE||!AD)return;try{await AD.initialize({tagForChildDirectedTreatment:true,tagForUnderAgeOfConsent:true,maxAdContentRating:'General'});adReady=true;
  AD.addListener('bannerAdSizeChanged',sz=>{document.documentElement.style.setProperty('--ad-h',((sz&&sz.height)||0)+'px')});adBanner(adWant)}catch(e){}}
