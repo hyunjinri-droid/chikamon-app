@@ -27,8 +27,8 @@ public class MainActivity extends BridgeActivity {
             if (status == TextToSpeech.SUCCESS && tts != null) {
                 int r = tts.setLanguage(Locale.KOREAN);
                 ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
-                tts.setSpeechRate(1.05f);
-                tts.setPitch(1.2f);
+                tts.setSpeechRate(0.95f);
+                tts.setPitch(1.0f);
             }
         });
         if (getBridge() != null) {
