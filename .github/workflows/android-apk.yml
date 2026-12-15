@@ -1,0 +1,62 @@
+name: 테스트용 APK 만들기
+
+# main에 올릴 때마다(또는 Actions 탭에서 직접 실행하면) 테스트용 APK를 만들어요.
+# 결과는 저장소의 Releases > "테스트용 APK (최신)"에 올라가요. 폰에서 바로 받아 설치하면 돼요.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 화면 파일을 안드로이드 프로젝트에 복사
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: APK 빌드
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: APK 이름 정리
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk chikamon-test.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chikamon-test-apk
+          path: chikamon-test.apk
+
+      - name: Releases에 최신 APK 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test-latest --yes --cleanup-tag || true
+          gh release create test-latest chikamon-test.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "테스트용 APK (최신)" \
+            --notes "main 최신 커밋(${GITHUB_SHA::7})으로 만든 테스트용 APK예요. 폰에서 chikamon-test.apk를 눌러 받아 설치하세요. 스토어 업로드용(.aab)은 아니에요."

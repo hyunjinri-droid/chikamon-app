@@ -1,0 +1,14 @@
+{
+  "appId": "com.nextforge.chikamon",
+  "appName": "치카몬",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#e9f7f3"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

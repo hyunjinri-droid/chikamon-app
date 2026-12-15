@@ -1,0 +1,109 @@
+name: 스토어용 AAB 만들기
+
+# Actions 탭 > "스토어용 AAB 만들기" > Run workflow 로 직접 실행해요.
+# - 업로드 키로 서명한 .aab 를 Releases > "스토어 업로드용 AAB (최신)" 에 올려요.
+# - 버전 코드는 실행할 때마다 자동으로 1씩 올라가요(실행 번호 + 100).
+#
+# 미리 저장소 Settings > Secrets and variables > Actions 에 아래 4개를 넣어 주세요.
+#   ANDROID_KEYSTORE_BASE64   업로드 키(.jks) 파일을 base64로 바꾼 글자
+#   ANDROID_KEYSTORE_PASSWORD 키스토어 비밀번호
+#   ANDROID_KEY_ALIAS         키 별칭 (예: upload)
+#   ANDROID_KEY_PASSWORD      키 비밀번호 (보통 키스토어 비밀번호와 같게)
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "버전 이름 (스토어에 보이는 버전, 예: 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-aab
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ inputs.version_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 서명 키가 준비됐는지 확인
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$KS" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$KSP" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$KA" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "$KP" ] && missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::GitHub Secrets가 비어 있어요:$missing"
+            exit 1
+          fi
+
+      - name: 버전 코드 정하기
+        run: echo "VERSION_CODE=$(( GITHUB_RUN_NUMBER + 100 ))" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 화면 파일을 안드로이드 프로젝트에 복사
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: 업로드 키 파일 풀기
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: AAB 빌드 (서명 포함)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: 서명 확인 및 이름 정리
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" | tail -1
+          cp "$AAB" "chikamon-${VERSION_NAME}-${VERSION_CODE}.aab"
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chikamon-aab
+          path: chikamon-*.aab
+
+      - name: Releases에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete store-latest --yes --cleanup-tag || true
+          gh release create store-latest chikamon-*.aab \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "스토어 업로드용 AAB (최신)" \
+            --notes "버전 ${VERSION_NAME} (코드 ${VERSION_CODE}) · 업로드 키 서명. Play Console > 테스트 및 출시 > 새 버전 만들기에서 이 .aab 파일을 올리세요. 폰에 직접 설치하는 파일이 아니에요."

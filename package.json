@@ -1,0 +1,18 @@
+{
+  "name": "chikamon-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "치카몬 - 아이 양치 타이머 (Capacitor Android 앱)",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}
