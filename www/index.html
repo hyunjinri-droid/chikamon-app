@@ -11,6 +11,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+body.withad .screen{padding-bottom:calc(32px + var(--ad-h,60px))}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Gowun Dodum',sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,.jua{font-family:'Jua',sans-serif;font-weight:400;line-height:1.1;margin:0}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:16px}
@@ -216,7 +217,7 @@ if(!S||!Array.isArray(S.kids)||!S.kids.length||!S.kids.every(okKid)||S.kids.leng
 S.kids=S.kids.map(fixKid);if(!Array.isArray(S.spare))S.spare=[];S.spare=S.spare.filter(okKid).map(fixKid);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const streak=k=>{let d=today(),n=0;if(!k.days[d])d=dayBefore(d);while(k.days[d]){n++;d=dayBefore(d)}return n};
-const paint=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+const paint=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0);try{adBanner(id==='dex'||id==='result')}catch(e){}};
 let navLock=false,pushed=false;
 const show=(id,quiet)=>{paint(id);const h=id==='home'?'':'#'+id,cur=location.hash==='#'?'':location.hash;if(h===cur)return;
   if(!h){if(pushed){pushed=false;navLock=true;history.back();setTimeout(()=>{navLock=false},400)}else{navLock=true;location.replace('#');setTimeout(()=>{navLock=false},400)}}
@@ -236,6 +237,17 @@ const music=on=>{MEL=inSeason()?JINGLE:MEL0;clearInterval(musicTimer);if(!on||!a
 const popSnd=()=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(900+Math.random()*500,t);o.frequency.exponentialRampToValueAtTime(260,t+.07);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+.1)};
 const chime=()=>{if(!AC)return;const t=AC.currentTime;[84,88,91,96].forEach((m,i)=>tone(hz(m),t+i*.12,.5,'triangle',.12))};
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),PL=(CAP&&CAP.Plugins)||{},CN=window.ChikaNative;
+/* ===== 애드몹 (아이 대상 설정) =====
+   지금은 구글 테스트용 광고 단위 ID예요. 애드몹에서 치카몬 배너 광고 단위를 만들면 banner 값을 바꾸세요.
+   - 앱 ID: android/app/src/main/res/values/strings.xml 의 admob_app_id
+   - 배너는 도감·결과 화면 아래에만. 양치 중·처음 화면·설정 화면에는 광고 없음
+   - testing:true 동안은 테스트 광고. 스토어용 AAB 빌드에서 자동으로 false로 바뀌어요. */
+const ADS={banner:'ca-app-pub-3940256099942544/6300978111',testing:true};
+const AD=PL.AdMob;let adReady=false,bannerShown=false,adWant=false;
+async function adInit(){if(!NATIVE||!AD)return;try{await AD.initialize({tagForChildDirectedTreatment:true,tagForUnderAgeOfConsent:true,maxAdContentRating:'General'});adReady=true;
+ AD.addListener('bannerAdSizeChanged',sz=>{document.documentElement.style.setProperty('--ad-h',((sz&&sz.height)||0)+'px')});adBanner(adWant)}catch(e){}}
+function adBanner(on){adWant=on;if(!adReady)return;if(on&&!bannerShown){bannerShown=true;document.body.classList.add('withad');AD.showBanner({adId:ADS.banner,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:ADS.testing,npa:true}).catch(()=>{bannerShown=false;document.body.classList.remove('withad')})}
+ else if(!on&&bannerShown){bannerShown=false;document.body.classList.remove('withad');AD.removeBanner().catch(()=>{})}}
 const awake=on=>{try{CN&&CN.keepAwake(!!on)}catch(e){}};
 const say=txt=>{try{if(CN&&CN.speak){CN.speak(String(txt));return}const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1.05;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 
@@ -401,6 +413,7 @@ if(location.hash&&location.hash!=='#'){navLock=true;location.replace('#');setTim
 $('snow').innerHTML=Array.from({length:22},()=>`<i style="left:${Math.random()*100}%;--z:${4+Math.random()*6}px;--d:${7+Math.random()*7}s;--w:-${Math.random()*14}s;--x:${-30+Math.random()*60}px"></i>`).join('');
 renderHome();
 if(!S.setup)openSetup();
+adInit();
 }
 </script>
 </body>

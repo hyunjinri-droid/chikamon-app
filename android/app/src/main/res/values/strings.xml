@@ -4,4 +4,6 @@
     <string name="title_activity_main">치카몬</string>
     <string name="package_name">com.nextforge.chikamon</string>
     <string name="custom_url_scheme">com.nextforge.chikamon</string>
+    <!-- 지금은 구글 테스트용 앱 ID예요. 에스텔님 애드몹에서 치카몬 앱을 만든 뒤 그 앱 ID로 바꾸세요 -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>
