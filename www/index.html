@@ -83,6 +83,11 @@ label.sw input{width:22px;height:22px}
   </header>
   <div class="mission" id="mission"></div>
   <div class="kids" id="kids"></div>
+  <div class="snd">
+    <div class="row" style="justify-content:flex-start;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><b class="jua" style="font-size:19px">소리</b></div>
+    <p class="note" style="margin:4px 0 8px">양치할 때 음성 안내와 배경음악이 나와요. 필요 없는 소리는 눌러서 꺼 주세요.</p>
+    <div class="wear" id="sndRow"></div>
+  </div>
   <div class="row">
     <label class="sw" id="fastRow" hidden><input type="checkbox" id="fast"> 테스트 모드: 빠르게 (약 20초)</label>
     <button class="ghost" id="setBtn" style="font-size:14px">아이 수 바꾸기</button>
@@ -114,7 +119,7 @@ label.sw input{width:22px;height:22px}
 .ovl .box{background:var(--card);border-radius:24px;padding:24px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center}
 </style>
 <section id="brush" class="screen">
-  <div class="top"><button class="ghost" id="stopBtn" style="font-size:14px">그만하기</button><span id="clock">2:10</span><span id="who" class="jua" style="font-size:20px"></span></div>
+  <div class="top"><button class="ghost" id="stopBtn" style="font-size:14px">그만하기</button><span id="clock">2:10</span><span style="display:flex;align-items:center;gap:6px"><span id="who" class="jua" style="font-size:20px"></span><button class="ghost" id="muteBtn" style="min-width:44px;padding:6px 10px" aria-label="소리 끄기"></button></span></div>
   <div class="bar"><i id="prog"></i></div>
   <div id="zoneLbl">준비!</div>
   <div class="stage" id="stage">
@@ -171,6 +176,9 @@ label.sw input{width:22px;height:22px}
 .cap svg.c{width:110px;height:110px}
 .cap .shake{animation:shk .18s ease-in-out 5}
 @keyframes shk{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.snd{background:var(--card);border-radius:20px;padding:12px 14px}
+.snd .wear button{background:light-dark(#EEF2F4,#24403B)}
+.snd .wear button[aria-pressed=false]{color:var(--sub)}
 .wear{display:flex;gap:6px;flex-wrap:wrap}
 .wear button{background:var(--card);font-size:14px;padding:6px 12px;border:2px solid transparent}
 .wear button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
@@ -214,7 +222,7 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 const okKid=k=>k&&typeof k==='object'&&typeof k.name==='string';
 const fixKid=(k,i)=>({...k,name:k.name.slice(0,8)||(i+1)+'번 아이',fav:P[(+k.fav||0)-1]?+k.fav:1,mode:k.mode==='g'?'g':'f',counts:k.counts&&typeof k.counts==='object'?k.counts:{},days:k.days&&typeof k.days==='object'?k.days:{},stars:+k.stars||0,brushes:+k.brushes||0,tickets:+k.tickets||0,items:k.items&&typeof k.items==='object'?k.items:{}});
 if(!S||!Array.isArray(S.kids)||!S.kids.length||!S.kids.every(okKid)||S.kids.length>3)S=fresh();
-S.kids=S.kids.map(fixKid);if(!Array.isArray(S.spare))S.spare=[];S.spare=S.spare.filter(okKid).map(fixKid);
+S.kids=S.kids.map(fixKid);S.sound=Object.assign({voice:true,music:true,fx:true},S.sound&&typeof S.sound==='object'?S.sound:{});if(!Array.isArray(S.spare))S.spare=[];S.spare=S.spare.filter(okKid).map(fixKid);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const streak=k=>{let d=today(),n=0;if(!k.days[d])d=dayBefore(d);while(k.days[d]){n++;d=dayBefore(d)}return n};
 const paint=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0);try{adBanner(id==='dex'||id==='result')}catch(e){}};
@@ -233,9 +241,9 @@ const JINGLE=[76,0,76,0,76,0,0,0,76,0,76,0,76,0,0,0,76,0,79,0,72,0,0,74,76,0,0,0
 const MEL0=[72,76,79,76,74,77,81,77,72,76,79,84,83,79,76,74, 72,74,76,79,77,76,74,72,71,74,77,79,84,79,76,72];
 const BAS=[48,55,53,55,48,55,50,55];
 let MEL=MEL0;
-const music=on=>{MEL=inSeason()?JINGLE:MEL0;clearInterval(musicTimer);if(!on||!ac())return;const sp=60/132/2;nextT=AC.currentTime+.05;musicTimer=setInterval(()=>{while(nextT<AC.currentTime+.2){const m=MEL[step%MEL.length];if(m)tone(hz(m),nextT,.16,'triangle',.07);if(step%4===0)tone(hz(BAS[(step/4)%BAS.length|0]),nextT,.3,'sine',.12);nextT+=sp;step++}},50)};
-const popSnd=()=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(900+Math.random()*500,t);o.frequency.exponentialRampToValueAtTime(260,t+.07);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+.1)};
-const chime=()=>{if(!AC)return;const t=AC.currentTime;[84,88,91,96].forEach((m,i)=>tone(hz(m),t+i*.12,.5,'triangle',.12))};
+const music=on=>{if(!S.sound.music)on=false;MEL=inSeason()?JINGLE:MEL0;clearInterval(musicTimer);if(!on||!ac())return;const sp=60/132/2;nextT=AC.currentTime+.05;musicTimer=setInterval(()=>{while(nextT<AC.currentTime+.2){const m=MEL[step%MEL.length];if(m)tone(hz(m),nextT,.16,'triangle',.07);if(step%4===0)tone(hz(BAS[(step/4)%BAS.length|0]),nextT,.3,'sine',.12);nextT+=sp;step++}},50)};
+const popSnd=()=>{if(!AC||!S.sound.fx)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(900+Math.random()*500,t);o.frequency.exponentialRampToValueAtTime(260,t+.07);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+.1)};
+const chime=()=>{if(!AC||!S.sound.fx)return;const t=AC.currentTime;[84,88,91,96].forEach((m,i)=>tone(hz(m),t+i*.12,.5,'triangle',.12))};
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),PL=(CAP&&CAP.Plugins)||{},CN=window.ChikaNative;
 /* ===== 애드몹 (아이 대상 설정) =====
    애드몹 '치카몬 배너' 광고 단위. testing:true 동안은 구글 테스트 광고가 나와요(내 광고 클릭 방지).
@@ -249,7 +257,7 @@ async function adInit(){if(!NATIVE||!AD)return;try{await AD.initialize({tagForCh
 function adBanner(on){adWant=on;if(!adReady)return;if(on&&!bannerShown){bannerShown=true;document.body.classList.add('withad');AD.showBanner({adId:ADS.banner,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:ADS.testing,npa:true}).catch(()=>{bannerShown=false;document.body.classList.remove('withad')})}
  else if(!on&&bannerShown){bannerShown=false;document.body.classList.remove('withad');AD.removeBanner().catch(()=>{})}}
 const awake=on=>{try{CN&&CN.keepAwake(!!on)}catch(e){}};
-const say=txt=>{try{if(CN&&CN.speak){CN.speak(String(txt));return}const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1.05;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+const say=txt=>{if(!S.sound.voice)return;try{if(CN&&CN.speak){CN.speak(String(txt));return}const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1.05;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 
 /* capsule items */
 const ITEMS=[
@@ -403,6 +411,15 @@ window.addEventListener('hashchange',()=>{if(navLock){navLock=false;return}
   if(!S.setup){paint('setup');return}
   if(onScreen('home'))return;
   editing=-1;renderHome();paint('home')});
+const SND=[['voice','음성 안내'],['music','배경음악'],['fx','효과음']];
+const ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const anySnd=()=>S.sound.voice||S.sound.music||S.sound.fx;
+const drawSnd=()=>{$('sndRow').innerHTML=SND.map(([k,n])=>`<button data-s="${k}" aria-pressed="${S.sound[k]}">${n} ${S.sound[k]?'켜짐':'꺼짐'}</button>`).join('');
+  $('muteBtn').innerHTML=anySnd()?ICON_ON:ICON_OFF;$('muteBtn').setAttribute('aria-label',anySnd()?'소리 모두 끄기':'소리 모두 켜기')};
+const applySnd=()=>{save();drawSnd();if(T&&T.run){music(S.sound.music)}if(!S.sound.voice){try{CN?CN.stopSpeak():speechSynthesis.cancel()}catch(e){}}};
+$('sndRow').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.sound[b.dataset.s]=!S.sound[b.dataset.s];applySnd()});
+$('muteBtn').addEventListener('click',()=>{const on=!anySnd();S.sound={voice:on,music:on,fx:on};ac();applySnd()});
+drawSnd();
 const goBack=()=>{if($('pauseOvl').classList.contains('on'))return;
   if(T&&onScreen('brush')){pause();return}
   if(onScreen('home')||!S.setup&&onScreen('setup')){try{PL.App&&PL.App.minimizeApp()}catch(e){}return}
